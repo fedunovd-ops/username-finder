@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Username Finder</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10141c;color:white;font-family:Arial,sans-serif;padding:20px}
+h1{font-size:25px;margin:10px 0}
+p{color:#9ba8ba;font-size:14px}
+.card{background:#1b2330;border-radius:16px;padding:16px;margin-top:16px}
+label{display:block;margin:16px 0 8px;font-size:14px}
+input,select{width:100%;padding:13px;border:1px solid #354254;border-radius:10px;background:#111923;color:white;font-size:15px}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#2481cc;color:white;font-weight:bold;font-size:16px;margin-top:18px}
+.options{display:flex;gap:8px;flex-wrap:wrap}
+.options label{background:#263446;padding:10px;border-radius:10px;margin:0}
+.result{padding:13px;background:#263446;border-radius:10px;margin-top:9px;display:flex;justify-content:space-between}
+small{color:#9ba8ba}
+</style>
+</head>
+<body>
+<h1>Username Finder</h1>
+<p>Найди интересные варианты Telegram-юзернеймов</p>
+
+<div class="card">
+<label>Длина юзернейма</label>
+<select id="length">
+<option value="5">5 символов</option>
+<option value="6">6 символов</option>
+<option value="7">7 символов</option>
+<option value="8">8 символов</option>
+<option value="9">9 символов</option>
+<option value="10">10 символов</option>
+</select>
+
+<label>Тип символов</label>
+<div class="options">
+<label><input type="checkbox" id="letters" checked> Буквы</label>
+<label><input type="checkbox" id="numbers"> Цифры</label>
+</div>
+
+<label>Начинается с</label>
+<input id="start" maxlength="1" placeholder="Например: a">
+
+<label>Заканчивается на</label>
+<input id="end" maxlength="1" placeholder="Например: 7">
+
+<label>Содержит комбинацию</label>
+<input id="contains" maxlength="10" placeholder="Например: pro">
+
+<button onclick="generate()">Найти варианты</button>
+</div>
+
+<div class="card">
+<h3>Результаты</h3>
+<small id="status">Настрой параметры и нажми «Найти варианты»</small>
+<div id="results"></div>
+</div>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+
+function generate(){
+ const len=Number(document.getElementById('length').value);
+ const letters=document.getElementById('letters').checked;
+ const numbers=document.getElementById('numbers').checked;
+ const start=document.getElementById('start').value.toLowerCase();
+ const end=document.getElementById('end').value.toLowerCase();
+ const contains=document.getElementById('contains').value.toLowerCase();
+ const results=document.getElementById('results');
+ const status=document.getElementById('status');
+ results.innerHTML='';
+
+ if(!letters&&!numbers){
+  status.textContent='Выбери буквы или цифры';
+  return;
+ }
+
+ const chars=(letters?'abcdefghijklmnopqrstuvwxyz':'')+
+             (numbers?'0123456789':'');
+ const found=new Set();
+ let attempts=0;
+
+ while(found.size<30&&attempts<10000){
+  attempts++;
+  let name='';
+  for(let i=0;i<len;i++)
+   name+=chars[Math.floor(Math.random()*chars.length)];
+
+  if(start&&!name.startsWith(start))continue;
+  if(end&&!name.endsWith(end))continue;
+  if(contains&&!name.includes(contains))continue;
+  found.add(name);
+ }
+
+ if(!found.size){
+  status.textContent='Не удалось создать варианты. Измени параметры.';
+  return;
+ }
+
+ status.textContent='Создано '+found.size+' вариантов. Это генерация, не проверка доступности.';
+ found.forEach(name=>{
+  const item=document.createElement('div');
+  item.className='result';
+  const text=document.createElement('span');
+  text.textContent='@'+name;
+  const copy=document.createElement('button');
+  copy.textContent='Копировать';
+  copy.style.width='auto';
+  copy.style.margin='0';
+  copy.style.padding='8px 12px';
+  copy.onclick=()=>navigator.clipboard?.writeText('@'+name);
+  item.append(text,copy);
+  results.appendChild(item);
+ });
+}
+</script>
+</body>
+</html>
